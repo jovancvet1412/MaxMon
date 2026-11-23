@@ -1,0 +1,17 @@
+# Eigene Daten nie hochladen: Der Kurs-Helfer legt sie neben der App an
+vermoegen-daten*.json
+*.json.tmp
+Backups/
+
+# Kontoauszüge und Exporte, falls sie versehentlich im Ordner landen
+*.pdf
+*.csv
+*.xlsx
+
+# Lokale Einstellungen von Werkzeugen
+.claude/
+
+# Windows/OneDrive/Office (Sperrdateien von Word enthalten den Benutzernamen)
+~$*
+Thumbs.db
+desktop.ini
