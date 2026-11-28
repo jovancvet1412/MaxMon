@@ -15,10 +15,7 @@ MaxMon ist eine Finanz-App für Privatpersonen in der Schweiz: Sie zeigt das gan
 **Investieren**
 - **Positionen** mit Live-Kursen (Krypto über CoinGecko, Aktien/ETFs über den lokalen Kurs-Helfer) und Wechselkursen in CHF.
 - **Einstand, Gewinn/Verlust und „Seit Kauf“** pro Position, total und pro Jahr. Käufe und Verkäufe nach der Durchschnittskosten-Methode, realisierte Gewinne separat.
-- **Rebalancing**: Zielquoten pro Anlageklasse, Abweichungen und Vorschläge, wie neues Geld verteilt werden soll.
-- **Finanzziel**: Wann ist das Ziel mit der aktuellen Sparrate erreicht?
-- **Verlauf** des Vermögens nach Klasse, **Analyse** nach Regionen und Währungen, **Dividenden**, **Steuern** (Säule 3a).
-- **Portfolio-Check**: Hinweise wie Klumpenrisiken, Abweichungen von den Zielen oder fehlende Kaufpreise.
+- **Verlauf** des Vermögens nach Klasse, **Analyse** nach Regionen und Währungen mit **Dividenden & Zinsen**, **Steuern** (Säule 3a).
 
 **Alltag**
 - **Import von Bankauszügen** (CSV und PDF): LUKB, Raiffeisen, Revolut. Mit Saldo-Kontrolle und Erkennung von Duplikaten.
@@ -28,10 +25,16 @@ MaxMon ist eine Finanz-App für Privatpersonen in der Schweiz: Sie zeigt das gan
 - **Fixkosten & Rechnungen**: Wiederkehrende Zahlungen werden erkannt, dazu wie viel man pro Monat für jährliche Rechnungen zurücklegen sollte.
 - **Monatsabschluss**: Checkliste, ob alle Auszüge importiert und alle Buchungen zugeordnet sind.
 
+**Strategie**
+- **Finanzziel**: Wann ist das Ziel mit der aktuellen Sparrate erreicht?
+- **Rebalancing**: Zielquoten pro Anlageklasse, Abweichungen und Vorschläge, wie neues Geld verteilt werden soll, dazu der Notgroschen.
+- **Portfolio-Check**: Hinweise wie Klumpenrisiken, Abweichungen von den Zielen oder fehlende Kaufpreise.
+
 | | |
 |---|---|
 | ![Positionen](screenshots/positionen.png) | ![Ausgaben & Einnahmen](screenshots/budget.png) |
 | ![Fixkosten & Rechnungen](screenshots/fixkosten.png) | ![Verlauf](screenshots/verlauf.png) |
+| ![Finanzziel](screenshots/ziel.png) | ![Portfolio-Check](screenshots/check.png) |
 
 ## Technik
 

@@ -32,7 +32,7 @@ h3{font-size:14px;margin:16px 0 8px}
 .tabs{display:flex;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:4px;flex-wrap:wrap}
 .tabs button{border:0;background:transparent;color:var(--muted);padding:7px 12px;border-radius:7px;font:inherit;cursor:pointer}
 .tabs button.on{background:var(--accent);color:#fff}
-/* Zwei Hauptbereiche (oben) + Seiten des aktiven Bereichs als horizontale Reiter (darunter) */
+/* Drei Hauptbereiche (oben) + Seiten des aktiven Bereichs als horizontale Reiter (darunter) */
 #tabs{flex-wrap:wrap;row-gap:6px;align-items:center}
 .tgrp{display:contents}
 .gbtn{order:0;font-weight:600;padding:7px 16px!important;border:1px solid var(--line)!important;background:var(--bg)!important;color:var(--muted)!important}
@@ -225,9 +225,6 @@ tr.detail:hover > td{background:var(--bg)}
         <div class="tmenu">
           <button data-t="uebersicht" class="on">Übersicht</button>
           <button data-t="positionen">Positionen</button>
-          <button data-t="rebalancing">Rebalancing</button>
-          <button data-t="dividenden">Dividenden</button>
-          <button data-t="ziel">Finanzziel</button>
           <button data-t="verlauf">Verlauf</button>
           <button data-t="analyse">Analyse</button>
           <button data-t="steuern">Steuern</button>
@@ -244,6 +241,14 @@ tr.detail:hover > td{background:var(--bg)}
           <button data-t="buchungen">Buchungen &amp; Import</button>
         </div>
       </div>
+      <div class="tgrp" data-g="goal">
+        <button class="gbtn" data-g="goal">Strategie<span class="gsub"></span><span class="arr">▾</span></button>
+        <div class="tmenu">
+          <button data-t="ziel">Finanzziel</button>
+          <button data-t="rebalancing">Rebalancing</button>
+          <button data-t="check">Portfolio-Check</button>
+        </div>
+      </div>
     </nav>
   </header>
 
@@ -253,22 +258,7 @@ tr.detail:hover > td{background:var(--bg)}
   <!-- ÜBERSICHT -->
   <div class="panel on" id="p-uebersicht">
     <div class="alertbox" id="staleNote" hidden></div>
-    <div class="grid2">
-      <div class="card"><h2>Aktuelle Verteilung</h2><div id="donut"></div></div>
-      <div class="card">
-        <h2>Ist vs. Ziel</h2>
-        <div class="bars" id="bars"></div>
-        <div class="note">Balken = Ist-Anteil, schwarzer Strich = Ziel. Ziele änderst du unter „Rebalancing“.</div>
-      </div>
-    </div>
-    <div class="card mt" id="checkCard">
-      <div class="row between" style="margin-bottom:8px">
-        <h2 style="margin:0">Portfolio-Check</h2>
-        <span class="small mut" id="checkSum"></span>
-      </div>
-      <div id="checkList"></div>
-      <div class="note">Automatische Beobachtungen aus deinen eigenen Daten und Zielen – keine Anlageempfehlung. Mit „✓ bewusst so“ blendest du einen Punkt aus; ändert sich die Lage deutlich (z.B. eine Quote weicht 5 Punkte mehr ab), erscheint er wieder. Die offenen Punkte stehen auch im Monatsbericht.</div>
-    </div>
+    <div class="card"><h2>Aktuelle Verteilung</h2><div id="donut"></div></div>
     <div class="card mt">
       <div class="row between" style="margin-bottom:8px">
         <h2 style="margin:0">Vermögensentwicklung</h2>
@@ -278,6 +268,18 @@ tr.detail:hover > td{background:var(--bg)}
         </div>
       </div>
       <div id="chartMini"></div>
+    </div>
+  </div>
+
+  <!-- STRATEGIE: PORTFOLIO-CHECK -->
+  <div class="panel" id="p-check">
+    <div class="card" id="checkCard">
+      <div class="row between" style="margin-bottom:8px">
+        <h2 style="margin:0">Portfolio-Check</h2>
+        <span class="small mut" id="checkSum"></span>
+      </div>
+      <div id="checkList"></div>
+      <div class="note">Automatische Beobachtungen aus deinen eigenen Daten und Zielen – keine Anlageempfehlung. Mit „✓ bewusst so“ blendest du einen Punkt aus; ändert sich die Lage deutlich (z.B. eine Quote weicht 5 Punkte mehr ab), erscheint er wieder. Die offenen Punkte stehen auch im Monatsbericht.</div>
     </div>
   </div>
 
@@ -415,15 +417,6 @@ tr.detail:hover > td{background:var(--bg)}
     </div>
   </div>
 
-  <!-- DIVIDENDEN -->
-  <div class="panel" id="p-dividenden">
-    <section class="kpis" id="divKpis"></section>
-    <div class="card">
-      <h2>Erwartete jährliche Erträge</h2>
-      <div class="tblwrap"><table id="divTable"></table></div>
-      <div class="note">Aktien/ETF live: Dividende der letzten 12 Monate pro Stück von Yahoo Finance (wird mit „Kurse aktualisieren“ geholt). Thesaurierende ETFs („Acc“) schütten nichts aus – die Erträge stecken im Kurs. Eigene Werte überschreiben die automatischen. Bei Konten kannst du den Zins in % eintragen.</div>
-    </div>
-  </div>
 
   <!-- FINANZZIEL -->
   <div class="panel" id="p-ziel">
@@ -653,6 +646,13 @@ tr.detail:hover > td{background:var(--bg)}
       <div class="tblwrap"><table id="regTable"></table></div>
       <div class="note">Region, CHF-Absicherung und Säule 3a sind feste Angaben pro Position – sie ändern sich nicht, wenn du eine Position umbenennst. Neue Positionen bekommen einen Vorschlag, bis du ihn hier änderst. <b>Säule 3a</b> zählt bei den Steuern als nicht steuerbar, und ihre Käufe zählen als 3a-Einzahlung. Beim Rebalancing zählt eine 3a-Position wie bisher zu ihrer Klasse (z.B. Aktien).</div>
     </div>
+    <div class="card mt">
+      <h2>Dividenden &amp; Zinsen</h2>
+      <div class="kpis" id="divKpis" style="margin-bottom:12px"></div>
+      <h3>Erwartete jährliche Erträge</h3>
+      <div class="tblwrap"><table id="divTable"></table></div>
+      <div class="note">Aktien/ETF live: Dividende der letzten 12 Monate pro Stück von Yahoo Finance (wird mit „Kurse aktualisieren“ geholt). Thesaurierende ETFs („Acc“) schütten nichts aus – die Erträge stecken im Kurs. Eigene Werte überschreiben die automatischen. Bei Konten kannst du den Zins in % eintragen.</div>
+    </div>
   </div>
 
   <!-- STEUERN -->
@@ -688,7 +688,7 @@ tr.detail:hover > td{background:var(--bg)}
     <div class="card mt">
       <h2>Dividenden &amp; Verrechnungssteuer (Schätzung pro Jahr)</h2>
       <div class="tblwrap"><table id="whtTable"></table></div>
-      <div class="note">Basis: Dividenden der letzten 12 Monate (Tab „Dividenden“). Schweizer Titel: 35 % Verrechnungssteuer, über die Steuererklärung zurückforderbar. US-Titel: 15 % Quellensteuer, über das Formular DA-1 anrechenbar. Irische/luxemburgische ETFs: keine Abzüge beim Anleger. Kapitalgewinne sind für Privatanleger in der Schweiz steuerfrei.</div>
+      <div class="note">Basis: Dividenden der letzten 12 Monate (Analyse → Dividenden &amp; Zinsen). Schweizer Titel: 35 % Verrechnungssteuer, über die Steuererklärung zurückforderbar. US-Titel: 15 % Quellensteuer, über das Formular DA-1 anrechenbar. Irische/luxemburgische ETFs: keine Abzüge beim Anleger. Kapitalgewinne sind für Privatanleger in der Schweiz steuerfrei.</div>
     </div>
   </div>
 
@@ -1439,15 +1439,6 @@ function renderDonut(){
       <text x="100" y="96" text-anchor="middle">Total</text>
       <text x="100" y="114" text-anchor="middle" style="font-size:15px;font-weight:600;fill:var(--text)">${fmt(s.total/1000,1)}k</text></svg>
     <table style="flex:1;min-width:220px">${legend}</table></div>`;
-}
-function renderBars(){
-  const s = sums();
-  $('#bars').innerHTML = ALLOC.map(c => {
-    const sh = share(s, c.id), t = num(S.targets[c.id]), dev = sh - t;
-    const status = Math.abs(dev) <= S.tol ? `<span class="pos">im Rahmen</span>` : (dev>0 ? `<span class="warn">übergewichtet +${fmt(dev,1)}</span>` : `<span class="warn">untergewichtet −${fmt(dev,1)}</span>`);
-    return `<div class="b"><div class="lbl"><span>${c.name} · <b>${pct(sh)}</b> / Ziel ${pct(t,0)}</span><span class="small">${status}</span></div>
-      <div class="track"><div class="fill" style="width:${Math.min(100,sh)}%;background:var(${c.color})"></div><div class="marker" style="left:calc(${Math.min(100,t)}% - 1px)"></div></div></div>`;
-  }).join('');
 }
 
 /* =================== Portfolio-Check =================== */
@@ -4110,9 +4101,11 @@ function renderSelfTest(res){
 $('#selftestBtn').onclick = async () => { $('#selftestOut').textContent = 'Läuft …'; renderSelfTest(await runSelfTest()); };
 
 /* =================== Tabs & Start =================== */
-// Navigation: zwei Hauptbereiche (Investieren / Alltag) mit Ausklapp-Menü
+// Navigation: drei Hauptbereiche (Investieren / Alltag / Strategie) mit Ausklapp-Menü
+// Frühere Seiten: „Jährliche Rechnungen“ → Fixkosten, „Dividenden“ → Analyse (seit 28.11.2026)
+const OLD_TABS = {jahr:'fixkosten', dividenden:'analyse'};
 function showTab(t){
-  if(t==='jahr') t = 'fixkosten'; // früherer eigener Reiter „Jährliche Rechnungen“
+  t = OLD_TABS[t] || t;
   const b = document.querySelector(`#tabs button[data-t="${t}"]`); if(!b) return;
   $$('#tabs .tmenu button').forEach(x=>x.classList.toggle('on', x===b));
   $$('.panel').forEach(p=>p.classList.toggle('on', p.id==='p-'+t));
@@ -4122,7 +4115,7 @@ function showTab(t){
     gr.classList.toggle('act', act);
     gr.querySelector('.gbtn').classList.toggle('on', act);
   });
-  $('#kpis').style.display = g==='all' ? 'none' : '';
+  $('#kpis').style.display = g==='inv' ? '' : 'none';   // Kennzahlen-Leiste nur bei Investieren
   try{ localStorage.setItem(KEY+'.tab', t); localStorage.setItem(KEY+'.tab.'+g, t); }catch(e){}
   renderCharts();
 }
@@ -4133,7 +4126,7 @@ $('#tabs').addEventListener('click', e => {
     const g = btn.dataset.g; let t = null;
     try{ t = localStorage.getItem(KEY+'.tab.'+g); }catch(err){}
     const gr = btn.closest('.tgrp');
-    if(t==='jahr') t = 'fixkosten';
+    t = OLD_TABS[t] || t;
     if(!t || !gr.querySelector(`button[data-t="${t}"]`)) t = gr.querySelector('.tmenu button').dataset.t;
     showTab(t); return;
   }
@@ -4145,7 +4138,7 @@ function renderCharts(){
   if($('#p-ziel').classList.contains('on')) renderFire();
   if($('#p-budget').classList.contains('on')) budgetChart(budgetMonths());
 }
-function renderDerived(){ if(syncToday()) save(); renderKPIs(); renderDonut(); renderBars(); renderRebalance(); renderNewMoney(); renderEmergency(); renderDividends(); renderHistory(); renderTrades(); renderAnalyse(); renderTax(); renderStale(); renderCheck(); renderCharts(); }
+function renderDerived(){ if(syncToday()) save(); renderKPIs(); renderDonut(); renderRebalance(); renderNewMoney(); renderEmergency(); renderDividends(); renderHistory(); renderTrades(); renderAnalyse(); renderTax(); renderStale(); renderCheck(); renderCharts(); }
 function renderAll(){
   demoBar();
   renderConflicts();
@@ -4174,7 +4167,7 @@ let rt; window.addEventListener('resize', ()=>{ clearTimeout(rt); rt = setTimeou
 // Browser-Stand keinen neuen Zeitstempel bekommen. Gespeichert wird nach dem Abgleich (refreshLive).
 if(S._reapply){ delete S._reapply; applyRules(); }
 renderAll();
-{ let t = 'uebersicht'; try{ t = localStorage.getItem(KEY+'.tab') || t; }catch(e){} if(location.hash.length > 1) t = location.hash.slice(1); if(t==='jahr') t = 'fixkosten'; showTab(document.querySelector(`#tabs button[data-t="${t}"]`) ? t : 'uebersicht'); }
+{ let t = 'uebersicht'; try{ t = localStorage.getItem(KEY+'.tab') || t; }catch(e){} if(location.hash.length > 1) t = location.hash.slice(1); t = OLD_TABS[t] || t; showTab(document.querySelector(`#tabs button[data-t="${t}"]`) ? t : 'uebersicht'); }
 renderSaveState();
 if(oldLocal) showNotice(`In diesem Browser lag ein Stand einer sehr alten App-Version (vor Version 9). Er wurde nicht geladen, sondern als Kopie aufbewahrt.`, true);
 connectHelper().then(() => { renderConflicts(); return refreshLive(); }).then(() => { autoSnapshot(); autoYearEnd(); loadBench(false);
