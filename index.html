@@ -4115,7 +4115,7 @@ function showTab(t){
     gr.classList.toggle('act', act);
     gr.querySelector('.gbtn').classList.toggle('on', act);
   });
-  $('#kpis').style.display = g==='inv' ? '' : 'none';   // Kennzahlen-Leiste nur bei Investieren
+  $('#kpis').style.display = t==='uebersicht' ? '' : 'none';   // Kennzahlen-Leiste nur auf Investieren → Übersicht
   try{ localStorage.setItem(KEY+'.tab', t); localStorage.setItem(KEY+'.tab.'+g, t); }catch(e){}
   renderCharts();
 }
