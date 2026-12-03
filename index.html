@@ -980,8 +980,10 @@ function migrate(s){
 }
 
 let fileTimer = null, saveRetry = 0;
+let adopting = false;   // true, während dieses Fenster den Stand eines anderen Fensters übernimmt (siehe 'storage')
 function save(){
   if(selfTesting) return;   // während des Selbsttests wird nie gespeichert
+  if(adopting) return;      // übernommener Stand ist schon gespeichert – nicht zurückschicken
   learnCache = null;        // Buchungen/Kategorien evtl. geändert: Empfänger-Gedächtnis neu aufbauen
   S.savedAt = new Date().toISOString();
   try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){}
@@ -1139,10 +1141,12 @@ async function autoCheck(timer){
 document.addEventListener('visibilitychange', () => autoCheck(false));
 window.addEventListener('focus', () => autoCheck(false));
 setInterval(() => autoCheck(true), AUTO_CHECK_MS);
-// Mehrere Fenster im selben Browser: immer den zuletzt gespeicherten Stand übernehmen
+// Mehrere Fenster im selben Browser: immer den zuletzt gespeicherten Stand übernehmen.
+// Beim Übernehmen speichert dieses Fenster nichts (z.B. den nachgeführten Stand von heute): sonst ginge der Stand
+// zurück ans andere Fenster, das dann alles neu zeichnet – und wer dort gerade tippt, verliert das Eingabefeld.
 window.addEventListener('storage', e => {
   if(e.key !== KEY || !e.newValue) return;
-  try{ const s = JSON.parse(e.newValue); if(s && s.positions && s.savedAt !== S.savedAt && !isTooOld(s)){ S = migrate(s); learnCache = null; renderAll(); } }catch(err){}
+  try{ const s = JSON.parse(e.newValue); if(s && s.positions && s.savedAt !== S.savedAt && !isTooOld(s)){ S = migrate(s); learnCache = null; adopting = true; try{ renderAll(); } finally{ adopting = false; } } }catch(err){}
 });
 
 /* =================== OneDrive-Konfliktkopien =================== */
