@@ -1798,6 +1798,9 @@ async function fetchCrypto(){
 async function fetchStocks(){
   const list = S.positions.filter(p => p.stock);
   if(!list.length) return 0;
+  // Handy (Android-App): Aktien-/ETF-Kurse holt der Kurs-Helfer am PC, sie kommen über die gemeinsame Datei mit.
+  // Darum hier kein Fehler und keine Markierung „Kurs-Helfer nicht gestartet“ (frühere werden entfernt).
+  if(!helper && IS_APP){ list.forEach(p => { if(p.err === 'Kurs-Helfer nicht gestartet') delete p.err; }); return 0; }
   if(!helper){ list.forEach(p => p.err = 'Kurs-Helfer nicht gestartet'); throw new Error('Aktien: bitte über „MaxMon starten.bat“ öffnen'); }
   const isIsin = s => /^[A-Z]{2}[A-Z0-9]{9}[0-9]$/.test(s);
   for(const p of list){
@@ -1843,7 +1846,10 @@ async function refreshLive(){
 function liveText(){
   if(!S.lastUpdate) return 'Kurse noch nie aktualisiert';
   const d = new Date(S.lastUpdate);
-  return `Kurse vom ${d.toLocaleDateString('de-CH')} ${d.toLocaleTimeString('de-CH',{hour:'2-digit',minute:'2-digit'})}`;
+  let t = `Kurse vom ${d.toLocaleDateString('de-CH')} ${d.toLocaleTimeString('de-CH',{hour:'2-digit',minute:'2-digit'})}`;
+  // Handy: Aktien/ETF zeigen den letzten Stand vom PC
+  if(IS_APP && !helper){ const at = S.positions.filter(p => p.stock && p.at).map(p => p.at).sort().pop(); if(at) t += ` · Aktien/ETF: Kurse vom PC (${new Date(at).toLocaleDateString('de-CH')})`; }
+  return t;
 }
 $('#refreshBtn').onclick = refreshLive;
 

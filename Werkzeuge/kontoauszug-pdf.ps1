@@ -4,6 +4,7 @@
 #
 # Vorzeichen: aus der Saldo-Differenz zur Vorzeile (die PDFs zeigen nur den Betrag ohne Vorzeichen).
 # Kontrolle: Jede Buchung muss zur Saldo-Differenz passen und der Endsaldo des Auszugs muss stimmen.
+# Raiffeisen E-Banking-Ausdruck (ohne Saldo): Vorzeichen aus der Spalte, Kontrolle mit den Umsatz-Summen (seit 03.12.2026).
 param([string]$Pdf, [string]$Bank)
 
 if (-not ('PdfText' -as [type])) { Add-Type -Path (Join-Path $PSScriptRoot 'PdfText.cs') -ReferencedAssemblies System.IO.Compression }
@@ -60,6 +61,48 @@ function Parse-StatementLines($lines, $bank) {
   return [pscustomobject]@{ Bookings = $bookings; End = $endSaldo; Saldo = $saldo }
 }
 
+# Raiffeisen E-Banking-Ausdruck ("Kontoauszug (Buchungsdatum vom … bis …)", unten "Druckdatum"): ohne Saldo-Spalte,
+# Datum mit vierstelligem Jahr. Vorzeichen aus der Spalte (Belastung/Gutschrift), Kontrolle mit den Umsatz-Summen am Ende.
+function Test-RaiffeisenDruck($lines) {
+  $head = ($lines | Select-Object -First 40 | ForEach-Object { ($_.Items | ForEach-Object { $_.S }) -join ' ' }) -join "`n"
+  return ($head -match 'Buchungsdatum\s+vom\s+\d{2}\.\d{2}\.\d{4}\s+bis\s+\d{2}\.\d{2}\.\d{4}')   # \s: im PDF teils geschützte Leerzeichen
+}
+function Parse-DruckLines($lines) {
+  $bookings = New-Object System.Collections.ArrayList
+  $cur = $null; $mid = $null; $belX = $null; $page = $null; $inTable = $false
+  $sumOut = 0.0; $sumIn = 0.0; $totOut = $null; $totIn = $null
+  foreach ($ln in $lines) {
+    if ($ln.P -ne $page) { $page = $ln.P; $inTable = $false }      # Seitenkopf bis zur Spaltenzeile überspringen
+    $joined = ($ln.Items | ForEach-Object { $_.S }) -join ' '
+    $bel = $ln.Items | Where-Object { $_.S.Trim() -eq 'Belastung' } | Select-Object -First 1
+    $gut = $ln.Items | Where-Object { $_.S.Trim() -eq 'Gutschrift' } | Select-Object -First 1
+    if ($bel -and $gut) { $belX = $bel.X; $mid = ($bel.X + $gut.X) / 2; $inTable = $true; continue }
+    if (-not $inTable) { continue }
+    if ($joined -match 'Alle Angaben erfolgen ohne|Druckdatum:') { $inTable = $false; continue }   # Seitenfuss
+    $nums = @($ln.Items | Where-Object { $_.X -ge 250 -and $_.X -lt 480 -and $_.S.Trim() -match $script:amtRe })
+    if ($joined -match '^\s*Umsatz\b') {
+      foreach ($n in $nums) { if ($n.X -lt $mid) { $totOut = ToNum $n.S.Trim() } else { $totIn = ToNum $n.S.Trim() } }
+      $cur = $null; continue
+    }
+    $texts = @($ln.Items | Where-Object { $_.X -ge 80 -and $_.X -lt $belX -and $_.S.Trim() -notmatch $script:amtRe } | ForEach-Object { $_.S.Trim() })
+    $first = $ln.Items | Select-Object -First 1
+    $dm = if ($first.X -lt 100) { [regex]::Match($first.S.Trim(), '^(\d{2})\.(\d{2})\.(\d{4})$') } else { $null }
+    if ($dm -and $dm.Success -and $nums.Count -ge 1) {
+      $n = $nums[0]; $amt = ToNum $n.S.Trim(); $credit = $n.X -ge $mid
+      if ($credit) { $sumIn += $amt } else { $sumOut += $amt }
+      $cur = [pscustomobject]@{ D = ('{0}-{1}-{2}' -f $dm.Groups[3].Value, $dm.Groups[2].Value, $dm.Groups[1].Value); A = $(if ($credit) { $amt } else { -$amt }); Amt = $amt; Ok = $true; Title = ($texts -join ' ').Trim(); Det = (New-Object System.Collections.ArrayList) }
+      $bookings.Add($cur) | Out-Null
+      continue
+    }
+    if ($cur -and $texts.Count) {
+      $t = (($texts -join ' ') -replace ',?\s*Visa Debit-Nr\.?$', '').Trim()     # "Rudolfs Weihnacht, Visa Debit-Nr." -> Händler bleibt
+      if ($t -and $t -notmatch '^\d{2}\.\d{2}\.\d{4}, \d{2}:\d{2}$' -and $t -notmatch '^\d{6}x+\d{4}$' -and $t -notmatch 'Bezug an Nicht-Raiffeisen|^\(\d+\. Bezug von') { $cur.Det.Add($t) | Out-Null }
+    }
+  }
+  $ok = ($totOut -ne $null -and $totIn -ne $null -and [math]::Abs($totOut - $sumOut) -lt 0.006 -and [math]::Abs($totIn - $sumIn) -lt 0.006)
+  return [pscustomobject]@{ Bookings = $bookings; SumOk = $ok }
+}
+
 function Make-BookingText($b) {
   $det = @($b.Det)
   $cur = ($det | ForEach-Object { if ($_ -match '^(?:Betrag:\s*)?([A-Z]{3})\s+[\d'',.]+') { $matches[1] } } | Where-Object { $_ -ne 'CHF' } | Select-Object -First 1)
@@ -80,6 +123,11 @@ function Convert-StatementPdf([string]$path, [string]$bank) {
     if ($all -match 'Raiffeisen') { $bank = 'Raiffeisen' } elseif ($all -match 'Luzerner Kantonalbank|LUKB') { $bank = 'LUKB' } else { $bank = '' }
   }
   if (-not $bank) { throw 'Bank nicht erkannt (nur LUKB- und Raiffeisen-Auszuege)' }
+  if ($bank -eq 'Raiffeisen' -and (Test-RaiffeisenDruck $lines)) {
+    $dr = Parse-DruckLines $lines
+    $rows = @($dr.Bookings | ForEach-Object { [pscustomobject]@{ d = $_.D; a = [math]::Round([double]$_.A, 2); t = (Make-BookingText $_); ok = $true } })
+    return [pscustomobject]@{ bank = $bank; rows = $rows; bad = 0; endOk = $dr.SumOk; end = $null; saldo = $null }
+  }
   $st = Parse-StatementLines $lines $bank
   $rows = @($st.Bookings | ForEach-Object { [pscustomobject]@{ d = $_.D; a = [math]::Round([double]$_.A, 2); t = (Make-BookingText $_); ok = [bool]$_.Ok } })
   $endOk = ($st.End -eq $null) -or ([math]::Abs($st.End - $st.Saldo) -lt 0.006)
