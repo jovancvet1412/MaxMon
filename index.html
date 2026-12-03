@@ -1651,7 +1651,7 @@ function renderPositions(){
       <td class="r" data-gsum="${c.id}">${chf(s[c.id])}</td><td class="r small" data-gpct="${c.id}">${shareCell(s[c.id], s.total)}</td>
       <td class="r" data-gcost="${c.id}">${pf.cost? chf(pf.cost):''}</td><td class="r" data-ggv="${c.id}">${grpGv(pf)}</td><td></td><td></td><td></td></tr>`;
     rows.forEach(({p,i}) => {
-      const v = posValue(p);
+      const v = posValue(p), op = soleOpening(p);
       html += `<tr data-i="${i}" style="--cc:var(${c.color})">
         <td><input data-f="name" value="${esc(p.name)}"></td>
         <td><input type="number" step="any" data-f="qty" value="${esc(p.qty)}"></td>
@@ -1667,7 +1667,9 @@ function renderPositions(){
           <div class="small neg">${p.err? esc(p.err) + (p.at? ` – es gilt der letzte Kurs vom ${esc(new Date(p.at).toLocaleDateString('de-CH'))}` : ' – es gilt der zuletzt eingetragene Kurs') : ''}</div>${ageLine(p)}</td>
         <td class="r val" data-val>${chf(v)}</td>
         <td class="r small mut" data-pct>${shareCell(v, s.total)}</td>
-        <td>${NOCOST(c.id) ? '' : hasTrades(p)
+        <td>${NOCOST(c.id) ? '' : op
+          ? `<input type="number" step="any" data-f="cost" value="${costOf(p) ? +costOf(p).toFixed(2) : ''}" placeholder="–" title="${esc('Einstand = Anfangsbestand vom ' + fmtDate(op.d) + '. Du kannst ihn hier ändern, z.B. wenn du einbezahlt hast.')}">`
+          : hasTrades(p)
           ? `<input type="number" data-f="cost" value="${costOf(p).toFixed(2)}" readonly title="Aus ${tradesOf(p).length} erfassten Käufen/Verkäufen berechnet">`
             + (missingOpening(p) ? `<div class="small warn" style="white-space:nowrap">${fmt(missingOpening(p),4)} Stk. ohne Einstand <button class="btn ghost small" data-addopen title="Als Anfangsbestand übernehmen">ergänzen</button></div>` : '')
           : `<input type="number" step="any" data-f="cost" value="${esc(p.cost??'')}" placeholder="–"${p.costSrc==='excel' ? ` title="${esc('Geschätzt – ' + (p.costNote || '') + ' Überschreibe den Wert, wenn du den genauen Kaufpreis kennst.')}"` : ''}>`
@@ -1719,11 +1721,12 @@ $('#posTable').addEventListener('input', e => {
   }
   if(f==='live'){ p.live = e.target.value.trim().toLowerCase(); save(); return; }
   if(f==='stock'){ p.stock = e.target.value.trim().toUpperCase(); save(); return; }
-  if(f==='cost'){ if(hasTrades(p)) return; if(e.target.value==='') delete p.cost; else p.cost = num(e.target.value); delete p.costSrc; delete p.costNote; }   // von Hand = keine Schätzung mehr
+  if(f==='cost'){ if(soleOpening(p)){ if(!setOpeningCost(p, e.target.value)) return; } else if(hasTrades(p)) return; else if(e.target.value==='') delete p.cost; else p.cost = num(e.target.value); delete p.costSrc; delete p.costNote; }   // von Hand = keine Schätzung mehr
   else p[f] = (f==='qty'||f==='price') ? num(e.target.value) : e.target.value;
   if((f==='qty'||f==='price'||f==='cur') && !isLive(p)) p.upd = today();   // Datum des manuellen Werts
   save();
   if(f==='cls'){ renderPositions(); }
+  if(f==='cost' && soleOpening(p)) renderTradeTable();   // Betrag des Anfangsbestands in der Liste der Käufe nachführen
   refreshPositionValues(); renderDerived();
 });
 $('#posTable').addEventListener('change', e => { if((e.target.dataset.f==='live'||e.target.dataset.f==='stock') && e.target.value.trim()) refreshLive(); });
@@ -3088,6 +3091,15 @@ function missingOpening(p){
   const d = num(p.qty) - tradeCalc(p).q; return d > 1e-6 ? d : 0;
 }
 function tradeAmt(t){ return num(t.q) * num(t.px) * (t.cur==='CHF' ? 1 : num(t.fx)); }
+// Ist als einziger Trade ein Anfangsbestand erfasst (z.B. Konto wie VIAC: Menge 1, Betrag als Kurs), bleibt der Einstand
+// in den Positionen von Hand änderbar: er passt dann den Betrag dieses Anfangsbestands an (Datum bleibt).
+function soleOpening(p){ const tr = S.trades.filter(t => t.pid===p.id); return tr.length===1 && tr[0].open ? tr[0] : null; }
+function setOpeningCost(p, c){
+  const o = soleOpening(p), k = o ? num(o.q) * (o.cur==='CHF' ? 1 : num(o.fx)) : 0; if(!(k > 0)) return false;
+  c = Math.max(0, num(c)); o.px = Math.max(0, c - num(o.fee)) / k;
+  p.cost = c; delete p.costSrc; delete p.costNote;   // von Hand = keine Schätzung mehr
+  return true;
+}
 // Durchschnittskosten-Methode
 function tradeCalc(p){
   let q = 0, cost = 0; const sales = [];
@@ -4006,6 +4018,11 @@ async function runSelfTest(){
     const tc = tradeCalc(S.positions[0]);
     ok('Durchschnittskosten: Einstand nach Teilverkauf', near(tc.cost, 1575), tc.cost);
     ok('Realisierter Gewinn', near(tc.sales.reduce((a,r)=>a+num(r.erl)-num(r.ein),0), 125));
+    S.positions.push({id:'K', name:'Test-Konto', cls:'aktien', qty:1, price:5000, cur:'CHF', cost:3000});
+    S.trades.push({id:'k0', pid:'K', d:'2021-03-01', t:'buy', q:1, px:3000, cur:'CHF', fx:1, fee:0, open:true});
+    const kp = S.positions[1], kOk = !soleOpening(S.positions[0]) && setOpeningCost(kp, '4200') && near(costOf(kp), 4200) && S.trades.find(t=>t.id==='k0').d==='2021-03-01';
+    S.trades.push({id:'k1', pid:'K', d:'2022-03-01', t:'buy', q:1, px:500, cur:'CHF', fx:1, fee:0});
+    ok('Einstand eines Anfangsbestands von Hand änderbar (nur solange kein weiterer Kauf erfasst ist)', kOk && !soleOpening(kp) && !setOpeningCost(kp, 1), costOf(kp));
     const x = xirr([{d:'2025-01-01', a:-1000}, {d:'2026-01-01', a:1100}]);
     ok('XIRR: +10 % nach einem Jahr', x != null && near(x, 10, 0.05), x);
     ok('XIRR: ohne Rückfluss kein Ergebnis', xirr([{d:'2025-01-01', a:-1000}]) === null);
